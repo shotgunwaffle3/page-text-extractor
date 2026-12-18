@@ -5,7 +5,11 @@
   "description": "Extract the main article text from the current webpage and save it as a UTF-8 text file.",
   "permissions": [
     "activeTab",
-    "scripting"
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://translation.googleapis.com/*"
   ],
   "action": {
     "default_title": "Extract page text",

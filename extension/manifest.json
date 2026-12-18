@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Page Text Extractor",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Extract the main article text from the current webpage and save it as a UTF-8 text file.",
   "permissions": ["activeTab", "scripting"],
   "action": {

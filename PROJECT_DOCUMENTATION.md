@@ -18,7 +18,7 @@ The extension has site-specific extraction paths for JJWXC and Fanqie Novel, plu
 | JJWXC (`jjwxc.net`) | Uses the chapter heading and page layout to locate chapter content; attempts to stop before page controls. Finds the novel-level title separately. | Novel title, blank line, chapter body. Chapter heading and source URL are omitted. |
 | Fanqie (`fanqienovel.com`) | Extracts paragraphs from `.muye-reader-content`, then decodes characters for two recognized custom font IDs. | Page title, source URL, blank line, decoded chapter text. |
 
-The filename is derived from the selected title, sanitized for filesystem compatibility, and limited to 150 characters before the `.txt` extension.
+The filename is derived from the selected title, sanitized for filesystem compatibility, and limited to 150 characters before the `.txt` extension. For JJWXC, the title is optionally translated to English through Google Cloud Translation and the detected chapter number is appended as `CHn`. Only the novel title is sent to Google; chapter body text remains local. Users save their own API key in Firefox extension storage.
 
 Downloads are UTF-8 text and include a UTF-8 BOM to improve compatibility with text editors.
 
@@ -82,10 +82,13 @@ The extension README credits the public reference mapping source: https://github
 The manifest currently requests:
 - `activeTab`
 - `scripting`
+- `storage`
+
+The extension also declares a host permission for `https://translation.googleapis.com/*` so the popup can request title translation. No chapter text is sent to that service.
 
 Minimum Firefox version: 109. The extension's Gecko ID is `page-text-extractor@example.local`.
 
-The extension processes the active page locally. The publishing workflow communicates with Mozilla Add-ons and GitHub Pages to sign and distribute the extension, but chapter/page content is not uploaded by the extension.
+The extension processes chapter/page content locally. If a user configures Google Cloud Translation, only the JJWXC novel title is sent to Google for translation; chapter body text is not transmitted. The user's API key is stored in Firefox extension local storage. The publishing workflow communicates with Mozilla Add-ons and GitHub Pages to sign and distribute the extension.
 
 ## 7. Local development and installation
 

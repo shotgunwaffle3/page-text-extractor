@@ -156,9 +156,9 @@ function extractMainArticle() {
 
     if (h2) {
       const headingText = (h2.innerText || h2.textContent || "").trim();
-      const chapterMatch = headingText.match(/第\\s*(\\d+|[零〇一二两三四五六七八九十百千]+)\\s*[章节回]/);
+      const chapterMatch = headingText.match(/第\s*(\d+|[零〇一二两三四五六七八九十百千]+)\s*[章节回]/);
       const chineseNumberToArabic = value => {
-        if (/^\\d+$/.test(value)) return String(Number(value));
+        if (/^\d+$/.test(value)) return String(Number(value));
         const digits = {零:0,〇:0,一:1,二:2,两:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};
         let total = 0, section = 0, number = 0;
         for (const char of value) {

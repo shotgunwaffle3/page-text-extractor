@@ -1,9 +1,36 @@
 const extractButton = document.getElementById("extract");
 const statusNode = document.getElementById("status");
+const apiKeyInput = document.getElementById("google-api-key");
+const saveApiKeyButton = document.getElementById("save-api-key");
+
+browser.storage.local.get("googleTranslateApiKey").then(({ googleTranslateApiKey }) => {
+  if (apiKeyInput) apiKeyInput.value = googleTranslateApiKey || "";
+});
+saveApiKeyButton?.addEventListener("click", async () => {
+  const key = apiKeyInput.value.trim();
+  await browser.storage.local.set({ googleTranslateApiKey: key });
+  setStatus(key ? "Google API key saved in this Firefox profile." : "Google API key cleared.", "success");
+});
 
 function setStatus(message, kind = "") {
   statusNode.textContent = message;
   statusNode.className = `status ${kind}`.trim();
+}
+
+async function translateTitleToEnglish(title, apiKey) {
+  if (!apiKey) return title;
+  const response = await fetch("https://translation.googleapis.com/language/translate/v2?key=" + encodeURIComponent(apiKey), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ q: title, source: "zh-CN", target: "en", format: "text" })
+  });
+  if (!response.ok) throw new Error("Google Translate request failed (" + response.status + ").");
+  const payload = await response.json();
+  const translated = payload?.data?.translations?.[0]?.translatedText;
+  if (!translated) throw new Error("Google Translate returned an empty title.");
+  const decoded = document.createElement("textarea");
+  decoded.innerHTML = translated;
+  return decoded.value.trim() || title;
 }
 
 function safeFilename(title) {
@@ -128,6 +155,23 @@ function extractMainArticle() {
     const h2 = root.querySelector('h2') || document.querySelector('.novelbody h2');
 
     if (h2) {
+      const headingText = (h2.innerText || h2.textContent || "").trim();
+      const chapterMatch = headingText.match(/第\\s*(\\d+|[零〇一二两三四五六七八九十百千]+)\\s*[章节回]/);
+      const chineseNumberToArabic = value => {
+        if (/^\\d+$/.test(value)) return String(Number(value));
+        const digits = {零:0,〇:0,一:1,二:2,两:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};
+        let total = 0, section = 0, number = 0;
+        for (const char of value) {
+          if (Object.prototype.hasOwnProperty.call(digits, char)) number = digits[char];
+          else if (char === "十") { section += (number || 1) * 10; number = 0; }
+          else if (char === "百") { section += (number || 1) * 100; number = 0; }
+          else if (char === "千") { section += (number || 1) * 1000; number = 0; }
+        }
+        total = section + number;
+        return total ? String(total) : "";
+      };
+      const chapterNumber = chapterMatch ? chineseNumberToArabic(chapterMatch[1]) : "";
+
       // On JJWXC the chapter text starts after the clear:both divider following the h2.
       let clear = h2.closest('div')?.nextElementSibling || null;
       while (clear && !/clear\s*:\s*both/i.test(clear.getAttribute('style') || '')) {
@@ -203,6 +247,7 @@ function extractMainArticle() {
           title: novelTitle,
           url: location.href,
           text: chapterText,
+          chapterNumber,
           outputFormat: 'jjwxc'
         };
       }
@@ -263,14 +308,31 @@ extractButton.addEventListener("click", async () => {
     const article = results?.[0]?.result;
     if (!article?.text) throw new Error("Couldn't extract readable article text from this page.");
 
+    let outputTitle = article.title;
+    let filenameTitle = article.title;
+    let translationNote = "";
+    if (article.outputFormat === "jjwxc") {
+      const stored = await browser.storage.local.get("googleTranslateApiKey");
+      const apiKey = (stored.googleTranslateApiKey || "").trim();
+      if (apiKey) {
+        try {
+          outputTitle = await translateTitleToEnglish(article.title, apiKey);
+        } catch (translationError) {
+          translationNote = " English title translation unavailable; using the original title. " + (translationError?.message || "");
+        }
+      } else {
+        translationNote = " Add a Google Cloud Translation API key in the popup to translate the title.";
+      }
+      filenameTitle = outputTitle + (article.chapterNumber ? " CH" + article.chapterNumber : "");
+    }
     const fileContents = article.outputFormat === "jjwxc"
-      ? `${article.title}\n\n${article.text}\n`
+      ? `${outputTitle}${article.chapterNumber ? " CH" + article.chapterNumber : ""}\n\n${article.text}\n`
       : `${article.title}\n${article.url}\n\n${article.text}\n`;
     const blob = new Blob(["\uFEFF", fileContents], { type: "text/plain;charset=utf-8" });
     const objectUrl = URL.createObjectURL(blob);
     const downloadLink = document.createElement("a");
     downloadLink.href = objectUrl;
-    downloadLink.download = safeFilename(article.title);
+    downloadLink.download = safeFilename(filenameTitle);
     downloadLink.hidden = true;
     document.body.appendChild(downloadLink);
     downloadLink.click();
@@ -280,7 +342,7 @@ extractButton.addEventListener("click", async () => {
     // A short delay also avoids invalidating the download if the popup closes.
     window.setTimeout(() => URL.revokeObjectURL(objectUrl), 120000);
     const warning = article.fontWarning ? " Warning: " + article.fontWarning : "";
-    setStatus("Download started: " + article.text.length.toLocaleString() + " characters extracted. Check Firefox Downloads." + warning, article.fontWarning ? "error" : "success");
+    setStatus("Download started: " + article.text.length.toLocaleString() + " characters extracted. Check Firefox Downloads." + warning + translationNote, article.fontWarning ? "error" : "success");
   } catch (error) {
     console.error("Page Text Extractor:", error);
     setStatus(error?.message || "Something went wrong while extracting this page.", "error");

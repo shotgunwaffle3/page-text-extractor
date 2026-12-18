@@ -1,11 +1,16 @@
 :root { color-scheme: light dark; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 14px; }
 * { box-sizing: border-box; }
-body { width: 330px; margin: 0; color: CanvasText; background: Canvas; }
+body { width: 360px; margin: 0; color: CanvasText; background: Canvas; }
 .app { padding: 18px; }
 .heading { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
 .logo { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; color: white; background: #2563eb; font-size: 13px; font-weight: 800; letter-spacing: .04em; }
 h1 { margin: 0; font-size: 16px; line-height: 1.3; }
 .subtitle { margin: 3px 0 0; color: GrayText; font-size: 12px; }
+.translation-settings { display: grid; gap: 7px; margin: 0 0 14px; }
+.translation-settings label { color: GrayText; font-size: 12px; }
+.translation-settings input { width: 100%; min-height: 36px; padding: 7px 9px; border: 1px solid color-mix(in srgb, CanvasText 22%, transparent); border-radius: 7px; color: CanvasText; background: Canvas; font: inherit; }
+.translation-settings .secondary { min-height: 32px; padding: 6px 10px; color: CanvasText; background: color-mix(in srgb, CanvasText 9%, Canvas); font-size: 12px; }
+.setting-help { margin: 0; color: GrayText; font-size: 11px; line-height: 1.4; }
 .settings { padding: 5px 12px; border: 1px solid color-mix(in srgb, CanvasText 14%, transparent); border-radius: 10px; margin-bottom: 16px; }
 .setting-row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; }
 .setting-row + .setting-row { border-top: 1px solid color-mix(in srgb, CanvasText 10%, transparent); }

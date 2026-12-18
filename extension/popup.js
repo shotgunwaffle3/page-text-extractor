@@ -22,7 +22,7 @@ async function translateTitleToEnglish(title, apiKey) {
   const response = await fetch("https://translation.googleapis.com/language/translate/v2?key=" + encodeURIComponent(apiKey), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ q: title, source: "zh-CN", target: "en", format: "text" })
+    body: JSON.stringify({ q: title, target: "en", format: "text" })
   });
   if (!response.ok) throw new Error("Google Translate request failed (" + response.status + ").");
   const payload = await response.json();
@@ -311,23 +311,27 @@ extractButton.addEventListener("click", async () => {
     let outputTitle = article.title;
     let filenameTitle = article.title;
     let translationNote = "";
-    if (article.outputFormat === "jjwxc") {
-      const stored = await browser.storage.local.get("googleTranslateApiKey");
-      const apiKey = (stored.googleTranslateApiKey || "").trim();
-      if (apiKey) {
-        try {
-          outputTitle = await translateTitleToEnglish(article.title, apiKey);
-        } catch (translationError) {
-          translationNote = " English title translation unavailable; using the original title. " + (translationError?.message || "");
-        }
-      } else {
-        translationNote = " Add a Google Cloud Translation API key in the popup to translate the title.";
+    const stored = await browser.storage.local.get("googleTranslateApiKey");
+    const apiKey = (stored.googleTranslateApiKey || "").trim();
+    if (apiKey) {
+      try {
+        outputTitle = await translateTitleToEnglish(article.title, apiKey);
+      } catch (translationError) {
+        translationNote = " English title translation unavailable; using the original title. " + (translationError?.message || "");
       }
-      filenameTitle = outputTitle + (article.chapterNumber ? " CH" + article.chapterNumber : "");
+    } else {
+      translationNote = " Add a Google Cloud Translation API key in the popup to translate titles.";
     }
+    filenameTitle = outputTitle + (article.outputFormat === "jjwxc" && article.chapterNumber ? " CH" + article.chapterNumber : "");
+
+    // Remove JJWXC-style trailing annotation counters (e.g. "。223" or "！”67")
+    // without touching numbers that are part of ordinary prose or dates.
+    const cleanedText = article.text.split("\\n").map(line =>
+      line.replace(/([。！？.!?…」』”’"'）)])\\s*\\d{1,3}\\s*$/, "$1").trimEnd()
+    ).join("\\n");
     const fileContents = article.outputFormat === "jjwxc"
-      ? `${outputTitle}${article.chapterNumber ? " CH" + article.chapterNumber : ""}\n\n${article.text}\n`
-      : `${article.title}\n${article.url}\n\n${article.text}\n`;
+      ? `${outputTitle}${article.chapterNumber ? " CH" + article.chapterNumber : ""}\\n\\n${cleanedText}\\n`
+      : `${outputTitle}\\n${article.url}\\n\\n${cleanedText}\\n`;
     const blob = new Blob(["\uFEFF", fileContents], { type: "text/plain;charset=utf-8" });
     const objectUrl = URL.createObjectURL(blob);
     const downloadLink = document.createElement("a");

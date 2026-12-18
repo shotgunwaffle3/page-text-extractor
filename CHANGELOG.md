@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0
 
 ### Added
 - Optional Google Cloud Translation API integration for page titles on all supported websites. Only the title is sent; extracted page text remains local.

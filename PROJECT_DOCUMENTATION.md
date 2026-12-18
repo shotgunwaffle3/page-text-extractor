@@ -156,3 +156,13 @@ Before changing code:
 6. Explain the change in plain language and give the user a short, step-by-step test plan.
 
 Repository state is the source of truth for code. These documents are a maintenance handoff, not a substitute for inspecting current source before edits.
+
+## 11. Documentation maintenance rule
+
+For every future code or behavior update, update the relevant project documentation in the same change set whenever applicable:
+- Add a `CHANGELOG.md` entry for each user-visible change, bug fix, release, or important technical decision.
+- Update `PROJECT_DOCUMENTATION.md` when architecture, extraction behavior, mappings, permissions, dependencies, installation, or release procedures change.
+- Update `DEVELOPMENT_ROADMAP.md` when tasks are completed, new limitations are discovered, or priorities/future work change.
+- Update the root or extension README when user-facing instructions or the project entry point changes.
+
+Before finishing an update, check that the documentation matches the actual source and release state. Commit related documentation alongside the code change where possible. Do not document an unverified test as successful; distinguish automated checks, workflow success, and user-reported browser testing. If a change is documentation-only, do not create a new extension release unless the user requests one or the workflow requires it.

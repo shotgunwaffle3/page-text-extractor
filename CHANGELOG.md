@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.0
+
+### Added
+- Optional Google Cloud Translation API integration for page titles on all supported websites. Only the title is sent; extracted page text remains local.
+- A popup field to save or clear the user's Google Translation API key in Firefox local extension storage.
+- JJWXC chapter-number detection from the chapter heading and a `CHn` suffix in the downloaded filename and text-file title.
+- Translation fallback to the original Chinese title when no API key is configured or the request fails.
+
+### Technical notes
+- The extension requires the user to provide and restrict their own Google Cloud Translation API key. The key is stored in `browser.storage.local`; it is not embedded in source code.
+- Added the `storage` permission and a host permission for `translation.googleapis.com`.
+- Remove short numeric counters appended to sentence-ending punctuation at the end of text lines, matching the JJWXC sample supplied by the user.
+
 Not every early prototype change had a formal release number. This file records the significant features and technical decisions known from the project history.
 
 ## [1.1.2] — 2026-12-18

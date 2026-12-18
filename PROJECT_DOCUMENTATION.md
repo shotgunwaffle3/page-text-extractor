@@ -6,7 +6,7 @@ Repository: https://github.com/shotgunwaffle3/page-text-extractor
 
 ## 1. Project purpose
 
-Page Text Extractor is a Firefox extension that extracts the main readable text from the active webpage and saves it as a UTF-8 `.txt` file. It runs locally in the browser. It does not send page content to a backend or external service.
+Page Text Extractor is a Firefox extension that extracts the main readable text from the active webpage and saves it as a UTF-8 `.txt` file. It runs in the browser. Chapter/page text stays local; when configured, only the page title is sent to Google Cloud Translation.
 
 The extension has site-specific extraction paths for JJWXC and Fanqie Novel, plus a general article-extraction path for other websites.
 
@@ -15,10 +15,10 @@ The extension has site-specific extraction paths for JJWXC and Fanqie Novel, plu
 | Website | Extraction behavior | Text-file contents |
 |---|---|---|
 | General websites | Scores likely article/main-content containers and extracts headings, paragraphs, quotes, preformatted text, and list items. | Page title, source URL, blank line, article text. |
-| JJWXC (`jjwxc.net`) | Uses the chapter heading and page layout to locate chapter content; attempts to stop before page controls. Finds the novel-level title separately. | Novel title, blank line, chapter body. Chapter heading and source URL are omitted. |
+| JJWXC (`jjwxc.net`) | Uses the chapter heading and page layout to locate chapter content; attempts to stop before page controls. Finds the novel-level title separately and detects common `第n章/节/回` headings. | Translated novel title when configured (otherwise original title), optional `CHn` suffix, blank line, chapter body. Source URL is omitted. |
 | Fanqie (`fanqienovel.com`) | Extracts paragraphs from `.muye-reader-content`, then decodes characters for two recognized custom font IDs. | Page title, source URL, blank line, decoded chapter text. |
 
-The filename is derived from the selected title, sanitized for filesystem compatibility, and limited to 150 characters before the `.txt` extension.
+The filename is derived from the selected title, sanitized for filesystem compatibility, and limited to 150 characters before the `.txt` extension. For all supported websites, the page title is optionally translated to English through Google Cloud Translation. Only the title is sent to Google; extracted page text remains local. Users save their own API key in Firefox extension storage. For JJWXC, the detected chapter number is appended as `CHn`. Trailing 1–3 digit counters appended after sentence-ending punctuation at the end of text lines are removed from extracted text.
 
 Downloads are UTF-8 text and include a UTF-8 BOM to improve compatibility with text editors.
 
@@ -75,17 +75,20 @@ Important limitations:
 - A successful download does not prove every character was decoded. Review the extension warning and compare a sample against the browser-rendered page when validating a new font.
 - The lookup-table approach is character substitution, not machine translation; it aims to preserve the original Chinese wording.
 
-The extension README credits the public reference mapping source: https://github.com/naiyQAQ/fanqie-assistant. Re-check source licensing and attribution requirements before redistributing copied mapping data or substantially expanding the tables.
+Trailing counters are removed only when a 1–3 digit number follows sentence-ending punctuation at the end of a text line; numbers elsewhere are preserved. The extension README credits the public reference mapping source: https://github.com/naiyQAQ/fanqie-assistant. Re-check source licensing and attribution requirements before redistributing copied mapping data or substantially expanding the tables.
 
 ## 6. Permissions and privacy
 
 The manifest currently requests:
 - `activeTab`
 - `scripting`
+- `storage`
+
+The extension also declares a host permission for `https://translation.googleapis.com/*` so the popup can request title translation. No chapter text is sent to that service.
 
 Minimum Firefox version: 109. The extension's Gecko ID is `page-text-extractor@example.local`.
 
-The extension processes the active page locally. The publishing workflow communicates with Mozilla Add-ons and GitHub Pages to sign and distribute the extension, but chapter/page content is not uploaded by the extension.
+The extension processes chapter/page content locally. If a user configures Google Cloud Translation, only the page title is sent to Google for translation; extracted page text is not transmitted. The user's API key is stored in Firefox extension local storage. The publishing workflow communicates with Mozilla Add-ons and GitHub Pages to sign and distribute the extension.
 
 ## 7. Local development and installation
 

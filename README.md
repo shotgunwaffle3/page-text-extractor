@@ -1,22 +1,27 @@
-# Page Text Extractor — automatic Firefox updates
+# Page Text Extractor — Firefox extension
 
-This repository contains the Firefox extension source and a GitHub Actions workflow that signs each tagged release with Mozilla for unlisted distribution and publishes the signed XPI plus Firefox update manifest to GitHub Pages.
+A local Firefox extension that extracts readable article or chapter text and saves it as a UTF-8 `.txt` file. Current source version: **1.1.2**.
 
-## One-time setup
+## Start here
 
-1. In repository **Settings → Secrets and variables → Actions**, add:
-   - `WEB_EXT_API_KEY`: Mozilla Add-ons JWT issuer
-   - `WEB_EXT_API_SECRET`: Mozilla Add-ons JWT secret
-2. In **Settings → Pages**, set the build and deployment source to **GitHub Actions**.
-3. Keep the repository public if your GitHub plan requires a public repository for Pages.
-4. The extension update URL is fixed to `https://shotgunwaffle3.github.io/page-text-extractor/updates.json`. Do not change it after installing the signed extension.
+- [Project documentation](PROJECT_DOCUMENTATION.md) — architecture, source layout, extraction behavior, privacy, development, and release process.
+- [Development roadmap](DEVELOPMENT_ROADMAP.md) — completed work, known limitations, suggested improvements, and regression checklist.
+- [Changelog](CHANGELOG.md) — release history and important technical decisions.
+- [Extension usage notes](extension/README.md) — output formats, installation, and permissions.
 
-## First release
+## Current extraction behavior
 
-The manifest version is `1.1.0`. After adding the two secrets and enabling Pages, create and push tag `v1.1.0` on the commit containing this source. The workflow checks that the tag matches the manifest version, signs with Mozilla using the unlisted channel, and deploys the XPI and `updates.json`.
+- **General websites:** page title, source URL, and extracted main article.
+- **JJWXC:** novel title and chapter body only.
+- **Fanqie Novel:** page title, source URL, and chapter text, with decoding for two known custom-font maps.
 
-## Future releases
+The extension processes page content locally in Firefox; it does not upload page text to a server.
 
-Update the version in `extension/manifest.json`, commit the changes, then push a matching tag (for example `v1.1.1`). Firefox periodically checks the update manifest.
+## Releases and automatic updates
 
-Never commit or share Mozilla API credentials. The repository and published signed XPI are public.
+The repository's GitHub Actions workflow signs tagged releases with Mozilla for unlisted distribution and publishes the XPI plus update manifest to GitHub Pages.
+
+- Firefox update manifest: https://shotgunwaffle3.github.io/page-text-extractor/updates.json
+- Releases: https://github.com/shotgunwaffle3/page-text-extractor/releases
+
+For the exact release procedure, required Actions secrets, and troubleshooting notes, read [PROJECT_DOCUMENTATION.md](PROJECT_DOCUMENTATION.md). Never commit Mozilla signing credentials.

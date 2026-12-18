@@ -104,8 +104,35 @@ function extractMainArticle() {
       }
 
       if (chapterText.length > 40) {
-        const chapterTitle = h2.innerText?.trim() || document.title || 'JJWXC chapter';
-        return { title: chapterTitle, url: location.href, text: chapterText };
+        // Prefer JJWXC's novel-level title, not the current chapter's h2 heading.
+        const novelId = new URL(location.href).searchParams.get('novelid');
+        const titleLink = novelId
+          ? [...document.querySelectorAll('a[href*="novelid="]')].find(anchor => {
+              try {
+                return new URL(anchor.href, location.href).searchParams.get('novelid') === novelId &&
+                  (anchor.innerText || anchor.textContent || '').trim().length > 0;
+              } catch {
+                return false;
+              }
+            })
+          : null;
+        const documentTitleMatch = (document.title || '').match(/《([^》]+)》/);
+        const novelTitle = (
+          document.querySelector('h1[itemprop="name"]')?.innerText?.trim() ||
+          document.querySelector('.novelbody h1')?.innerText?.trim() ||
+          titleLink?.innerText?.trim() ||
+          documentTitleMatch?.[1]?.trim() ||
+          ''
+        );
+        if (!novelTitle) {
+          throw new Error("Couldn't find the JJWXC novel title on this page.");
+        }
+        return {
+          title: novelTitle,
+          url: location.href,
+          text: chapterText,
+          outputFormat: 'jjwxc'
+        };
       }
     }
   }
@@ -164,7 +191,9 @@ extractButton.addEventListener("click", async () => {
     const article = results?.[0]?.result;
     if (!article?.text) throw new Error("Couldn't extract readable article text from this page.");
 
-    const fileContents = `${article.title}\n${article.url}\n\n${article.text}\n`;
+    const fileContents = article.outputFormat === "jjwxc"
+      ? `${article.title}\n\n${article.text}\n`
+      : `${article.title}\n${article.url}\n\n${article.text}\n`;
     const blob = new Blob(["\uFEFF", fileContents], { type: "text/plain;charset=utf-8" });
     const objectUrl = URL.createObjectURL(blob);
     const downloadLink = document.createElement("a");

@@ -33,6 +33,78 @@ function extractMainArticle() {
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 
+
+  // Fanqie Novel renders some private-use Unicode characters through custom fonts.
+  // These tables cover two known font IDs; unmapped characters are reported below.
+  const fanqieFontMaps = {
+    "DNMrHsV173Pd4pgy": "D在主特家军然表场4要只v和?6别还g现儿岁??此象月3出战工相o男直失世F都平文什VO将真T那当?会立些u是十张学气大爱两命全后东性通被1它乐接而感车山公了常以何可话先pi叫轻M士w着变尔快l个说少色里安花远7难师放t报认面道S?克地度I好机U民写把万同水新没书电吃像斯5为y白几日教看但第加候作上拉住有法r事应位利你声身国问马女他Y比父xAHNsX边美对所金活回意到z从j知又内因点Q三定8Rb正或夫向德听更?得告并本q过记L让打f人就者去原满体做经K走如孩cG给使物?最笑部?员等受k行一条果动光门头见往自解成处天能于名其发总母的死手入路进心来h时力多开已许d至由很界n小与Z想代么分生口再妈望次西风种带J?实情才这?E我神格长觉间年眼无不亲关结0友信下却重己老2音字m呢明之前高PB目太e9起稜她也W用方子英每理便四数期中C外样a海们任",
+    "fKts9tCXDjS49UhH": "体y十现快使话却月物水的放知爱方?表风理O老也p常克平几最主她s将法情o光a我呢J员太每望受教w利军已U人如变得要少斯门电m男没AK国时中走么何口小向问轻Td神下间车fG度D又大面远就写j给通起实E?它去S到道数吃们加P是无把事西多界?发新外活解孩只作前Y尔经?u心告父等Q民全这9果安?i母8r说任先和地C张战场g像cq你使?样总目x性处音头?应乐关能花I当名手4重字声力友然生代内里本回真入师象?0点R亲V种动英命ZhX做特边高有B为期自年马认出接至H正方感所明者棱F住学还分意更其n但比觉以由死家让失士L2I金叫身报听W再原山海白很见5直位第工个开岁好用都于可同3次四?日信与女笑满并部什不从或机此?了记三e些bN夫会才几眼两美被一公来立z长对己看k许因相色后往打结格过世气7子条在书之定v拉成进带着东上想天他妈1文而路那别德6Mt行候难"
+  };
+  const fanqieMapArrays = Object.fromEntries(
+    Object.entries(fanqieFontMaps).map(([id, value]) => [id, Array.from(value)])
+  );
+  const fanqieCodeStart = 0xE3E8;
+  const fanqieCodeEnd = 0xE55B;
+
+  const fanqieFontIdFor = element => {
+    let current = element;
+    while (current) {
+      for (const className of current.classList || []) {
+        if (className.startsWith("font-")) {
+          const id = className.slice(5);
+          if (fanqieMapArrays[id]) return id;
+        }
+      }
+      current = current.parentElement;
+    }
+    return null;
+  };
+
+  const decodeFanqieElement = element => {
+    const clone = element.cloneNode(true);
+    const originalWalker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    const cloneWalker = document.createTreeWalker(clone, NodeFilter.SHOW_TEXT);
+    let originalNode = originalWalker.nextNode();
+    let cloneNode = cloneWalker.nextNode();
+
+    while (originalNode && cloneNode) {
+      const fontId = fanqieFontIdFor(originalNode.parentElement);
+      if (fontId && originalNode.nodeValue) {
+        const table = fanqieMapArrays[fontId];
+        cloneNode.nodeValue = Array.from(originalNode.nodeValue, character => {
+          const codePoint = character.codePointAt(0);
+          if (codePoint < fanqieCodeStart || codePoint > fanqieCodeEnd) return character;
+          const replacement = table[codePoint - fanqieCodeStart];
+          return replacement && replacement !== "?" ? replacement : character;
+        }).join("");
+      }
+      originalNode = originalWalker.nextNode();
+      cloneNode = cloneWalker.nextNode();
+    }
+    return cleanText(clone);
+  };
+
+  // Extract Fanqie reader paragraphs separately so page controls are not included.
+  if (/^(www\.)?fanqienovel\.com$/i.test(location.hostname)) {
+    const reader = document.querySelector(".muye-reader-content");
+    if (reader) {
+      const paragraphs = [...reader.querySelectorAll("p")];
+      const sourceBlocks = paragraphs.length ? paragraphs : [reader];
+      const fanqieText = sourceBlocks.map(decodeFanqieElement).filter(Boolean).join("\n\n");
+      if (fanqieText.length > 40) {
+        const remainingEncoded = (fanqieText.match(/[\uE3E8-\uE55B]/g) || []).length;
+        return {
+          title: (document.querySelector("meta[property='og:title']")?.content || document.title || "Fanqie chapter").trim(),
+          url: location.href,
+          text: fanqieText,
+          fontWarning: remainingEncoded
+            ? String(remainingEncoded) + " Fanqie characters could not be decoded; the site's font mapping may have changed."
+            : ""
+        };
+      }
+    }
+  }
+
   const scoreCandidate = element => {
     const text = cleanText(element);
     if (text.length < 200) return -Infinity;
@@ -207,7 +279,8 @@ extractButton.addEventListener("click", async () => {
     // Let Firefox take ownership of the Blob before releasing its object URL.
     // A short delay also avoids invalidating the download if the popup closes.
     window.setTimeout(() => URL.revokeObjectURL(objectUrl), 120000);
-    setStatus(`Download started: ${article.text.length.toLocaleString()} characters extracted. Check Firefox Downloads.`, "success");
+    const warning = article.fontWarning ? " Warning: " + article.fontWarning : "";
+    setStatus("Download started: " + article.text.length.toLocaleString() + " characters extracted. Check Firefox Downloads." + warning, article.fontWarning ? "error" : "success");
   } catch (error) {
     console.error("Page Text Extractor:", error);
     setStatus(error?.message || "Something went wrong while extracting this page.", "error");

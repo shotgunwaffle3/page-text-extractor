@@ -1,0 +1,87 @@
+name: Sign and publish Firefox extension
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  sign-and-publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install web-ext
+        run: npm install --global web-ext
+
+      - name: Check tag and manifest versions
+        id: version
+        shell: bash
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          MANIFEST_VERSION="$(node -p "require('./extension/manifest.json').version")"
+          if [ "$TAG_VERSION" != "$MANIFEST_VERSION" ]; then
+            echo "Tag version $TAG_VERSION does not match manifest version $MANIFEST_VERSION"
+            exit 1
+          fi
+          echo "version=$MANIFEST_VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Sign extension with Mozilla (unlisted)
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_SECRET }}
+        run: |
+          web-ext sign --source-dir extension --artifacts-dir signed --channel unlisted
+
+      - name: Prepare update manifest and published files
+        shell: bash
+        run: |
+          mkdir -p site
+          XPI="$(find signed -maxdepth 1 -type f -name '*.xpi' | head -n 1)"
+          test -n "$XPI"
+          cp "$XPI" "site/page-text-extractor-${{ steps.version.outputs.version }}.xpi"
+          cat > site/updates.json <<'JSON'
+          {
+            "addons": {
+              "page-text-extractor@example.local": {
+                "updates": [
+                  {
+                    "version": "${{ steps.version.outputs.version }}",
+                    "update_link": "https://shotgunwaffle3.github.io/page-text-extractor/page-text-extractor-${{ steps.version.outputs.version }}.xpi"
+                  }
+                ]
+              }
+            }
+          }
+          JSON
+          touch site/.nojekyll
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

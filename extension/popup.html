@@ -18,6 +18,12 @@
       <div class="setting-row"><span class="setting-label">Include source URL</span><span class="setting-value">Yes</span></div>
       <div class="setting-row"><span class="setting-label">Filename</span><span class="setting-value">Webpage title</span></div>
     </section>
+    <section class="translation-settings" aria-label="Google translation settings">
+      <label for="google-api-key">Google Cloud Translation API key (optional)</label>
+      <input id="google-api-key" type="password" autocomplete="off" placeholder="Paste your API key">
+      <button id="save-api-key" class="secondary" type="button">Save API key</button>
+      <p class="setting-help">Only the JJWXC novel title is sent to Google for translation. The chapter text stays in Firefox.</p>
+    </section>
     <button id="extract" type="button"><span class="button-icon" aria-hidden="true">↓</span>Extract &amp; Download</button>
     <p id="status" class="status" role="status" aria-live="polite">Ready when you are.</p>
     <p class="footnote">Runs locally in Firefox. No page content is sent anywhere.</p>

@@ -324,14 +324,14 @@ extractButton.addEventListener("click", async () => {
     }
     filenameTitle = outputTitle + (article.outputFormat === "jjwxc" && article.chapterNumber ? " CH" + article.chapterNumber : "");
 
-    // Remove JJWXC-style trailing annotation counters (e.g. "。223" or "！”67")
-    // without touching numbers that are part of ordinary prose or dates.
-    const cleanedText = article.text.split("\\n").map(line =>
-      line.replace(/([。！？.!?…」』”’"'）)])\\s*\\d{1,3}\\s*$/, "$1").trimEnd()
-    ).join("\\n");
+    // Remove short numeric counters appended to sentence-ending punctuation.
+    // Numbers elsewhere in a sentence or without terminal punctuation are preserved.
+    const cleanedText = article.text.split("\n").map(line =>
+      line.replace(/([。！？.!?…」』”’"'）)])\s*\d{1,3}\s*$/, "$1").trimEnd()
+    ).join("\n");
     const fileContents = article.outputFormat === "jjwxc"
-      ? `${outputTitle}${article.chapterNumber ? " CH" + article.chapterNumber : ""}\\n\\n${cleanedText}\\n`
-      : `${outputTitle}\\n${article.url}\\n\\n${cleanedText}\\n`;
+      ? `${outputTitle}${article.chapterNumber ? " CH" + article.chapterNumber : ""}\n\n${cleanedText}\n`
+      : `${outputTitle}\n${article.url}\n\n${cleanedText}\n`;
     const blob = new Blob(["\uFEFF", fileContents], { type: "text/plain;charset=utf-8" });
     const objectUrl = URL.createObjectURL(blob);
     const downloadLink = document.createElement("a");

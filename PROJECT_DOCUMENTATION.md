@@ -6,7 +6,7 @@ Repository: https://github.com/shotgunwaffle3/page-text-extractor
 
 ## 1. Project purpose
 
-Page Text Extractor is a Firefox extension that extracts the main readable text from the active webpage and saves it as a UTF-8 `.txt` file. It runs locally in the browser. It does not send page content to a backend or external service.
+Page Text Extractor is a Firefox extension that extracts the main readable text from the active webpage and saves it as a UTF-8 `.txt` file. It runs in the browser. Chapter/page text stays local; when configured, only the JJWXC novel title is sent to Google Cloud Translation.
 
 The extension has site-specific extraction paths for JJWXC and Fanqie Novel, plus a general article-extraction path for other websites.
 
@@ -15,7 +15,7 @@ The extension has site-specific extraction paths for JJWXC and Fanqie Novel, plu
 | Website | Extraction behavior | Text-file contents |
 |---|---|---|
 | General websites | Scores likely article/main-content containers and extracts headings, paragraphs, quotes, preformatted text, and list items. | Page title, source URL, blank line, article text. |
-| JJWXC (`jjwxc.net`) | Uses the chapter heading and page layout to locate chapter content; attempts to stop before page controls. Finds the novel-level title separately. | Novel title, blank line, chapter body. Chapter heading and source URL are omitted. |
+| JJWXC (`jjwxc.net`) | Uses the chapter heading and page layout to locate chapter content; attempts to stop before page controls. Finds the novel-level title separately and detects common `第n章/节/回` headings. | Translated novel title when configured (otherwise original title), optional `CHn` suffix, blank line, chapter body. Source URL is omitted. |
 | Fanqie (`fanqienovel.com`) | Extracts paragraphs from `.muye-reader-content`, then decodes characters for two recognized custom font IDs. | Page title, source URL, blank line, decoded chapter text. |
 
 The filename is derived from the selected title, sanitized for filesystem compatibility, and limited to 150 characters before the `.txt` extension. For JJWXC, the title is optionally translated to English through Google Cloud Translation and the detected chapter number is appended as `CHn`. Only the novel title is sent to Google; chapter body text remains local. Users save their own API key in Firefox extension storage.

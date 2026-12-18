@@ -4,6 +4,8 @@ Last updated: 2026-12-18
 Current source version: **1.1.2**
 
 ## Completed
+- [x] Optional Google Cloud Translation for JJWXC novel titles, with local-only chapter text and original-title fallback.
+- [x] Detect JJWXC chapter number from the chapter heading and append `CHn` to the filename/title.
 
 - [x] Firefox Manifest V3 extension with popup interface.
 - [x] Extract main article text from general webpages rather than blindly saving the entire page.
@@ -20,6 +22,9 @@ Current source version: **1.1.2**
 - [x] Version 1.1.2 release workflow completed successfully.
 
 ## Known limitations and risks
+- **Google Translation setup:** users must supply their own Google Cloud Translation API key; translation is skipped with the original title as fallback when no key is saved or the request fails.
+- **JJWXC chapter heading formats:** chapter-number detection currently recognizes headings using `第...章`, `第...节`, or `第...回` with Arabic or common Chinese numerals. Other heading formats may not produce a suffix.
+- **Sentence-ending numbers:** cleanup is pending a real output sample; do not strip numeric text generically because it may be legitimate story content.
 
 1. **Fanqie font rotation:** only two known font identifiers are mapped. New font IDs or changed mappings require new lookup data.
 2. **Partial decoding:** unknown mappings and table positions represented by `?` remain unchanged. Check the extension warning and compare output with the rendered webpage.

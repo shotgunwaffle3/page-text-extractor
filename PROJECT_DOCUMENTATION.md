@@ -33,7 +33,12 @@ page-text-extractor/
 │   ├── manifest.json         # Firefox manifest, version, permissions, update URL
 │   ├── popup.html            # Popup interface
 │   ├── popup.css             # Popup styling
-│   ├── popup.js              # Extraction, decoding, and download logic
+│   ├── popup.js              # Popup controller
+│   ├── background.js         # Download orchestration and error state
+│   ├── extract.js            # Site extraction and decoding
+│   ├── filename.js           # Title and chapter parsing
+│   ├── deepl.js              # Native translation and cache
+│   ├── output.js             # Text formatting and heading preservation
 │   └── README.md             # User-facing extension notes
 ├── PROJECT_DOCUMENTATION.md  # This architecture and maintenance guide
 ├── DEVELOPMENT_ROADMAP.md    # Known limitations and future work
@@ -137,13 +142,7 @@ The tag and manifest version must match exactly. Do not reuse an existing versio
 
 ## 9. Current verified state
 
-As of 2026-12-18:
-- Repository source manifest version: **1.3.1**.
-- GitHub release/tag `v1.1.2` exists.
-- The `v1.1.2` GitHub Actions signing-and-publishing workflow run completed successfully.
-- The user reported that Fanqie extraction/decoding works on the tested page and subsequently said it also works on other pages.
-- This is user-reported functional testing, not an automated test suite or independent testing across every Fanqie font variant.
-- No formal automated unit/integration tests are currently present in the repository.
+As of 2026-12-18, main contains manifest version 1.3.1. The user approved the 1.3.1 temporary Firefox test build after testing chapter-heading preservation. Development build reports recorded 21 passing automated tests (14 filename, 2 mock native messaging, 5 output formatting); these were not rerun during this documentation handoff. The stable ZIP and release notes were prepared. Creation of the v1.3.1 release/tag, Mozilla signing, Pages deployment and installed Firefox update verification remain unconfirmed; verify these before publishing or claiming release completion. The last previously documented successful published version is v1.1.2.
 
 ## 10. Guidance for future ChatGPT sessions
 
@@ -174,3 +173,7 @@ Every distributed ZIP (release, test, prototype or development build) must conta
 ## Chapter heading preservation
 
 Translate only the book title. Preserve the original chapter heading before the body, separately from filename parsing and numeric counter cleanup. Avoid duplicating an identical opening heading. Retain existing source URL behavior.
+
+## Windows DeepL handoff
+
+Use Windows 11, Python 3, Firefox 109+ and DeepL Desktop in Text mode with English selected. Run `powershell -ExecutionPolicy Bypass -File .\native\install.ps1` from the extracted permanent folder; retain that folder for the registered native helper. No Google or DeepL API key is needed. The helper uses Windows UI Automation and clipboard interaction; restoration is best effort. Cached titles bypass DeepL. Uncached translation failures must show red errors, not silently download untranslated titles. Preserve the one-button popup and background execution. Avoid overlapping requests. JJWXC chapterid takes precedence; Fanqie reader IDs are not chapter numbers. Regression examples: JJWXC novelid=2575714&chapterid=1 (犯罪心理, heading 一沙 01); Fanqie reader/6985746826926227975 (北派盗墓笔记, heading 第8章 水缸). Preserve heading numbers and original Chinese body. Run `node --test tests/*.test.js` before releases. Keep ZIP root exactly equal to archive basename. Future sessions must inspect live repository state first.

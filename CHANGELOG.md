@@ -1,12 +1,14 @@
 # Changelog
 
-## 1.3.1
+## 1.3.1 — 2026-12-18 (source and approved test build)
+
+As of 2026-12-18, main contains manifest version 1.3.1. The user approved the 1.3.1 temporary Firefox test build after testing chapter-heading preservation. Development build reports recorded 21 passing automated tests (14 filename, 2 mock native messaging, 5 output formatting); these were not rerun during this documentation handoff. The stable ZIP and release notes were prepared. Creation of the v1.3.1 release/tag, Mozilla signing, Pages deployment and installed Firefox update verification remain unconfirmed; verify these before publishing or claiming release completion. The last previously documented successful published version is v1.1.2.
 
 - Preserve original chapter headings separately from translated book titles on JJWXC and Fanqie, with a generic heading fallback.
 - Avoid duplicating a matching opening heading and preserve heading numbers during counter cleanup.
 - Standardize ZIP packaging with a single root folder matching the archive basename.
 
-## 1.3.0
+## 1.3.0 — 2026-12-18 (development)
 
 - Replace Google Cloud Translation with automatic DeepL Desktop title translation and local caching.
 - Simplify the popup to one download button; run downloads in the background with error feedback.
@@ -66,6 +68,3 @@ Not every early prototype change had a formal release number. This file records 
 - Delay Blob URL revocation to avoid interrupting downloads after the popup closes.
 - Keep site-specific extraction branches separate from the general article heuristic.
 
-## 1.3.0 (development)
-- DeepL-only one-button popup, background download, title cache and red errors.
-- Retain verified chapter filename rules.

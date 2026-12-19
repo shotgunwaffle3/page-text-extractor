@@ -1,0 +1,9 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {formatDownloadText}=require('../extension/output.js');
+const base={url:'https://fanqienovel.com/reader/123',chapterNumber:'8',chapterHeading:'第8章 水缸',text:'正文。123'};
+test('Fanqie heading and source URL',()=>assert.equal(formatDownloadText(base,'Book'),'Book\n'+base.url+'\n\n第8章 水缸\n\n正文。\n'));
+test('JJWXC original heading and digits',()=>assert.equal(formatDownloadText({...base,outputFormat:'jjwxc',chapterNumber:'1',chapterHeading:'一沙 01'},'Criminal Psychology'),'Criminal Psychology CH1\n\n一沙 01\n\n正文。\n'));
+test('matching opening heading appears once',()=>assert.equal(formatDownloadText({...base,text:'第8章 水缸\n\n正文。123'},'Book'),formatDownloadText(base,'Book')));
+test('heading protected from counter cleanup',()=>assert.match(formatDownloadText({...base,chapterHeading:'标题。01'},'Book'),/标题。01/));
+test('ordinary article without heading',()=>assert.equal(formatDownloadText({...base,chapterHeading:'',chapterNumber:''},'Book'),'Book\n'+base.url+'\n\n正文。\n'));

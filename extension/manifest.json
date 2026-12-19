@@ -1,15 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Page Text Extractor",
-  "version": "1.2.0",
+  "version": "1.3.1",
   "description": "Extract the main article text from the current webpage and save it as a UTF-8 text file.",
   "permissions": [
     "activeTab",
     "scripting",
-    "storage"
-  ],
-  "host_permissions": [
-    "https://translation.googleapis.com/*"
+    "storage",
+    "nativeMessaging",
+    "downloads"
   ],
   "action": {
     "default_title": "Extract page text",
@@ -21,5 +20,14 @@
       "strict_min_version": "109.0",
       "update_url": "https://shotgunwaffle3.github.io/page-text-extractor/updates.json"
     }
+  },
+  "background": {
+    "scripts": [
+      "filename.js",
+      "deepl.js",
+      "extract.js",
+      "output.js",
+      "background.js"
+    ]
   }
 }

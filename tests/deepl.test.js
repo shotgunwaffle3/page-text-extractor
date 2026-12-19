@@ -1,0 +1,3 @@
+const {test}=require('node:test'); const assert=require('node:assert/strict'); const {desktopTranslate}=require('../extension/deepl');
+test('Chinese sample round trip (mock)',async()=>{const title='长夜之后，星光仍在'; const result=await desktopTranslate(title,{sendNativeMessage:async(host,payload)=>{assert.equal(host,'page_text_extractor_deepl');assert.deepEqual(payload,{title});return {translation:'After the Long Night, the Stars Still Shine'};}});assert.equal(result,'After the Long Night, the Stars Still Shine');});
+test('failure is surfaced',async()=>{await assert.rejects(desktopTranslate('测试',{sendNativeMessage:async()=>({error:'Cancelled'})}),/Cancelled/);});

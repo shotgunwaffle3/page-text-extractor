@@ -1,12 +1,12 @@
 # Page Text Extractor — Project Documentation
 
 Last updated: 2026-12-18  
-Current source version: **1.1.2**  
+Current source version: **1.3.1**  
 Repository: https://github.com/shotgunwaffle3/page-text-extractor
 
 ## 1. Project purpose
 
-Page Text Extractor is a Firefox extension that extracts the main readable text from the active webpage and saves it as a UTF-8 `.txt` file. It runs in the browser. Chapter/page text stays local; when configured, only the page title is sent to Google Cloud Translation.
+Page Text Extractor is a Firefox extension that extracts the main readable text from the active webpage and saves it as a UTF-8 `.txt` file. It runs in the browser. Chapter/page text stays local; only uncached book/page titles are sent to DeepL Desktop.
 
 The extension has site-specific extraction paths for JJWXC and Fanqie Novel, plus a general article-extraction path for other websites.
 
@@ -14,11 +14,11 @@ The extension has site-specific extraction paths for JJWXC and Fanqie Novel, plu
 
 | Website | Extraction behavior | Text-file contents |
 |---|---|---|
-| General websites | Scores likely article/main-content containers and extracts headings, paragraphs, quotes, preformatted text, and list items. | Page title, source URL, blank line, article text. |
-| JJWXC (`jjwxc.net`) | Uses the chapter heading and page layout to locate chapter content; attempts to stop before page controls. Finds the novel-level title separately and detects common `第n章/节/回` headings. | Translated novel title when configured (otherwise original title), optional `CHn` suffix, blank line, chapter body. Source URL is omitted. |
-| Fanqie (`fanqienovel.com`) | Extracts paragraphs from `.muye-reader-content`, then decodes characters for two recognized custom font IDs. | Page title, source URL, blank line, decoded chapter text. |
+| General websites | Scores likely article/main-content containers and extracts headings, paragraphs, quotes, preformatted text, and list items. | Translated page title, source URL, original chapter heading when detected, article text. |
+| JJWXC (`jjwxc.net`) | Uses the chapter heading and page layout to locate chapter content; attempts to stop before page controls. Finds the novel-level title separately and detects common `第n章/节/回` headings. | Translated novel title, optional `CHn` suffix, original chapter heading, chapter body. Source URL is omitted. |
+| Fanqie (`fanqienovel.com`) | Extracts paragraphs from `.muye-reader-content`, then decodes characters for two recognized custom font IDs. | Translated book title, source URL, original chapter heading, decoded chapter text. |
 
-The filename is derived from the selected title, sanitized for filesystem compatibility, and limited to 150 characters before the `.txt` extension. For all supported websites, the page title is optionally translated to English through Google Cloud Translation. Only the title is sent to Google; extracted page text remains local. Users save their own API key in Firefox extension storage. For JJWXC, the detected chapter number is appended as `CHn`. Trailing 1–3 digit counters appended after sentence-ending punctuation at the end of text lines are removed from extracted text.
+Filenames use the translated book/page title, Windows-safe sanitization and a CHn suffix when detected. Only uncached titles are sent to DeepL Desktop; chapter headings and body remain local. Numeric counter cleanup applies to body lines, not the separate chapter heading.
 
 Downloads are UTF-8 text and include a UTF-8 BOM to improve compatibility with text editors.
 
@@ -43,16 +43,11 @@ page-text-extractor/
 
 ## 4. Architecture and execution flow
 
-1. The user opens the extension popup and clicks **Extract & Download**.
-2. `popup.js` queries the active tab.
-3. The extension calls `browser.scripting.executeScript` to run the self-contained `extractMainArticle()` function in that tab.
-4. The extractor chooses a site-specific branch:
-   - Fanqie: locate reader paragraphs, identify known font classes, and replace mapped private-use Unicode characters.
-   - JJWXC: locate chapter body and novel title using the site's page structure.
-   - Other pages: score likely article containers and extract their readable blocks.
-5. The popup receives the extracted title, URL, text, and optional warning.
-6. It creates a UTF-8 Blob, creates a temporary object URL, and clicks a hidden download link.
-7. The object URL is revoked after a delay so the download has time to begin.
+1. The user clicks **Download Page Text**; popup.js sends the active tab ID to background.js.
+2. The background runs extractMainArticle() from extract.js in the active tab.
+3. filename.js separates book title and chapter number; deepl.js translates uncached titles through the registered native helper.
+4. output.js preserves the original chapter heading, removes duplicate opening headings and cleans body counters.
+5. background.js downloads the UTF-8 Blob and reports errors through the popup and toolbar badge.
 
 The extraction function is serialized into the active tab by Firefox. Keep it self-contained: do not assume helper functions defined outside `extractMainArticle()` are available inside the page context.
 
@@ -60,7 +55,7 @@ The extraction function is serialized into the active tab by Firefox. Keep it se
 
 Some Fanqie chapter text uses private-use Unicode code points that are rendered as Chinese characters by a custom webfont. The extension maps those code points back to readable characters.
 
-Relevant implementation in `extension/popup.js`:
+Relevant implementation in `extension/extract.js`:
 - `fanqieFontMaps`: lookup strings for two known font identifiers.
 - `fanqieMapArrays`: converts each lookup string to an indexable array.
 - `fanqieCodeStart` and `fanqieCodeEnd`: define the supported private-use code-point interval, U+E3E8 through U+E55B.
@@ -83,12 +78,14 @@ The manifest currently requests:
 - `activeTab`
 - `scripting`
 - `storage`
+- `nativeMessaging`
+- `downloads`
 
-The extension also declares a host permission for `https://translation.googleapis.com/*` so the popup can request title translation. No chapter text is sent to that service.
+No Google API host permission is required.
 
 Minimum Firefox version: 109. The extension's Gecko ID is `page-text-extractor@example.local`.
 
-The extension processes chapter/page content locally. If a user configures Google Cloud Translation, only the page title is sent to Google for translation; extracted page text is not transmitted. The user's API key is stored in Firefox extension local storage. The publishing workflow communicates with Mozilla Add-ons and GitHub Pages to sign and distribute the extension.
+The extension processes chapter/page content locally. Only uncached titles are sent to DeepL Desktop, which may use its online service. Translations are cached in Firefox local storage. The publishing workflow communicates with Mozilla Add-ons and GitHub Pages to sign and distribute the extension.
 
 ## 7. Local development and installation
 
@@ -141,7 +138,7 @@ The tag and manifest version must match exactly. Do not reuse an existing versio
 ## 9. Current verified state
 
 As of 2026-12-18:
-- Repository source manifest version: **1.1.2**.
+- Repository source manifest version: **1.3.1**.
 - GitHub release/tag `v1.1.2` exists.
 - The `v1.1.2` GitHub Actions signing-and-publishing workflow run completed successfully.
 - The user reported that Fanqie extraction/decoding works on the tested page and subsequently said it also works on other pages.
@@ -169,3 +166,11 @@ For every future code or behavior update, update the relevant project documentat
 - Update the root or extension README when user-facing instructions or the project entry point changes.
 
 Before finishing an update, check that the documentation matches the actual source and release state. Commit related documentation alongside the code change where possible. Do not document an unverified test as successful; distinguish automated checks, workflow success, and user-reported browser testing. If a change is documentation-only, do not create a new extension release unless the user requests one or the workflow requires it.
+
+## Release packaging convention
+
+Every distributed ZIP (release, test, prototype or development build) must contain a single root folder exactly matching the ZIP filename without `.zip`, including version and suffix. Verify the archive root before distribution.
+
+## Chapter heading preservation
+
+Translate only the book title. Preserve the original chapter heading before the body, separately from filename parsing and numeric counter cleanup. Avoid duplicating an identical opening heading. Retain existing source URL behavior.

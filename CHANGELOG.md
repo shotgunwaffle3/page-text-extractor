@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.1
+
+- Preserve original chapter headings separately from translated book titles on JJWXC and Fanqie, with a generic heading fallback.
+- Avoid duplicating a matching opening heading and preserve heading numbers during counter cleanup.
+- Standardize ZIP packaging with a single root folder matching the archive basename.
+
+## 1.3.0
+
+- Replace Google Cloud Translation with automatic DeepL Desktop title translation and local caching.
+- Simplify the popup to one download button; run downloads in the background with error feedback.
+- Improve novel title and chapter number detection.
+
 ## 1.2.0
 
 ### Added
@@ -53,3 +65,7 @@ Not every early prototype change had a formal release number. This file records 
 - Use a hidden `<a download>` element with a Blob URL to start downloads reliably from the popup.
 - Delay Blob URL revocation to avoid interrupting downloads after the popup closes.
 - Keep site-specific extraction branches separate from the general article heuristic.
+
+## 1.3.0 (development)
+- DeepL-only one-button popup, background download, title cache and red errors.
+- Retain verified chapter filename rules.

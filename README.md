@@ -1,27 +1,12 @@
-# Page Text Extractor — Firefox extension
+# Page Text Extractor 1.3.1
 
-A local Firefox extension that extracts readable article or chapter text and saves it as a UTF-8 `.txt` file. Current source version: **1.1.2**.
+Windows 11 / Firefox 109+ / Python 3 / DeepL Desktop.
 
-## Start here
+## Installation
+Extract the release ZIP into a permanent folder. Open PowerShell in that folder and run `powershell -ExecutionPolicy Bypass -File .\native\install.ps1`. Keep the registered helper folder intact. Install the signed XPI from GitHub Pages once the signing workflow succeeds. For development, load `extension/manifest.json` through `about:debugging`.
 
-- [Project documentation](PROJECT_DOCUMENTATION.md) — architecture, source layout, extraction behavior, privacy, development, and release process.
-- [Development roadmap](DEVELOPMENT_ROADMAP.md) — completed work, known limitations, suggested improvements, and regression checklist.
-- [Changelog](CHANGELOG.md) — release history and important technical decisions.
-- [Extension usage notes](extension/README.md) — output formats, installation, and permissions.
+Open DeepL Desktop in Text mode with English selected, then click **Download Page Text**. Only uncached book/page titles are sent to DeepL (which may use its online service). Chapter headings and body remain in their original language. JJWXC omits the source URL; other pages retain it. Errors appear in red when reopening the popup. No untranslated download is started on translation failure. Avoid keyboard and clipboard interaction during translation; clipboard restoration is best effort.
 
-## Current extraction behavior
+Fanqie decoding uses known font mappings from https://github.com/naiyQAQ/fanqie-assistant; unknown mappings may remain encoded.
 
-- **General websites:** page title, source URL, and extracted main article.
-- **JJWXC:** novel title and chapter body only.
-- **Fanqie Novel:** page title, source URL, and chapter text, with decoding for two known custom-font maps.
-
-The extension processes page content locally in Firefox; it does not upload page text to a server.
-
-## Releases and automatic updates
-
-The repository's GitHub Actions workflow signs tagged releases with Mozilla for unlisted distribution and publishes the XPI plus update manifest to GitHub Pages.
-
-- Firefox update manifest: https://shotgunwaffle3.github.io/page-text-extractor/updates.json
-- Releases: https://github.com/shotgunwaffle3/page-text-extractor/releases
-
-For the exact release procedure, required Actions secrets, and troubleshooting notes, read [PROJECT_DOCUMENTATION.md](PROJECT_DOCUMENTATION.md). Never commit Mozilla signing credentials.
+Run regression tests with `node --test tests/*.test.js`. See PROJECT_DOCUMENTATION.md for packaging rules.
